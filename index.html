@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Tshekar Yangkim Choden</title>
+<meta name="claude:search" content="A pixel art animation where tiny pink squares form short sweet messages and drift smoothly from one line to the next. Tap to move to the next message.">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 50% 45%,#6d3a7c,#3a1f55 45%,#171034 85%)}
+canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+canvas:focus-visible{outline:3px dashed #ffe4ef;outline-offset:-8px}
+</style>
+</head>
+<body>
+<canvas tabindex="0" role="button"></canvas>
+<script>
+const lines=["Hi Tshekar Yangkim Choden","I made this for you","You make ordinary days soft","Your smile stays with me","I would love to know you","No rush, only honesty","Can we be 1? ♥"];
+const colors=["#ff6fa5","#ffb3d1","#ffd6e7","#f49ad0","#ff9ec4","#ffb8b8","#ff4f8b"];
+const cv=document.querySelector('canvas'),c=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,k=0,start=0,dots=[],timer;
+function points(text){
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const g=o.getContext('2d',{willReadFrequently:true});
+  const size=Math.min(76,W/7.5);
+  g.font='700 '+size+'px Quicksand,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const rows=[''];
+  text.split(' ').forEach(w=>{const i=rows.length-1,t=(rows[i]+' '+w).trim();if(g.measureText(t).width>W*.88&&rows[i])rows.push(w);else rows[i]=t});
+  rows.forEach((r,i)=>g.fillText(r,W/2,H/2+(i-(rows.length-1)/2)*size*1.25));
+  const d=g.getImageData(0,0,W,H).data,a=[],step=2;
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step)if(d[(y*W+x)*4+3]>128)a.push([x,y,1.7]);
+  return a.sort(()=>Math.random()-.5);
+}
+function show(n){
+  k=n%lines.length;cv.setAttribute('aria-label',lines[k]+'. Show next message');
+  const a=points(lines[k]),old=dots;
+  dots=a.map((p,i)=>{const f=old.length?old[i%old.length]:{x:Math.random()*W,y:Math.random()*H};
+    return{x:f.x,y:f.y,fx:f.x,fy:f.y,tx:p[0],ty:p[1],s:p[2],wait:Math.random()*400,bend:(Math.random()-.5)*60}});
+  start=performance.now();
+  clearTimeout(timer);if(k<lines.length-1)timer=setTimeout(()=>show(k+1),3800);
+}
+function resize(){
+  W=cv.clientWidth;H=cv.clientHeight;const r=devicePixelRatio||1;
+  cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);show(k);
+}
+function draw(t){
+  c.clearRect(0,0,W,H);let n=0;
+  const mix=['#ffc2d9','#ffd9b8','#fff0c2','#cdeedc','#c9e4ff','#e2d1ff'];
+  for(const d of dots){
+    let p=calm?1:Math.min(1,Math.max(0,(t-start-d.wait)/1300));
+    const e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    const arc=Math.sin(p*Math.PI)*d.bend;
+    d.x=d.fx+(d.tx-d.fx)*e+arc;d.y=d.fy+(d.ty-d.fy)*e-arc;
+    const i=n++,f=calm?0:.7;
+    c.fillStyle=mix[i%mix.length];
+    c.fillRect(d.x+Math.sin(t/700+d.ty*.06+i%7)*f,d.y+Math.cos(t/900+d.tx*.04)*f*2.5,d.s,d.s);
+  }
+  if(!calm)for(let i=0;i<120;i++){
+    c.fillStyle=mix[i%mix.length];c.globalAlpha=.35+.3*Math.sin(t/500+i);
+    c.fillRect((i*137.5+Math.sin(t/2000+i)*20+W)%W,H-((i*89+t*(.008+(i%5)*.004))%H),1.5,1.5);
+  }
+  c.globalAlpha=1;
+  const petal=(x,y,r,a,col)=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(r,-r*.3,r*.7,-r*1.4,0,-r*1.1);c.bezierCurveTo(-r*.7,-r*1.4,-r,-r*.3,0,0);c.fill();c.restore()};
+  const s=Math.min(W,H)/600+.4;
+  for(const [x,y,r] of [[0,0,58],[52,8,26],[W,H,66],[W-60,H-6,30],[W,14,30],[8,H-10,34]]){
+    for(let i=0;i<5;i++)petal(x,y,r*s,i*1.2566+(calm?0:Math.sin(t/1800+x)*.12),i%2?'#ff9ebd':'#ffc1a6');
+    c.fillStyle='#ffe08a';c.beginPath();c.arc(x,y,r*s*.22,0,7);c.fill();
+  }
+  if(!calm)for(let i=0;i<28;i++){
+    const y=(i*97+t*(.025+(i%4)*.008))%(H+40)-20,x=(i*137.5)%W+Math.sin(t/900+i)*28;
+    c.globalAlpha=.75;petal(x,y,7+i%5*1.6,t/900*(i%2?1:-1)+i,['#ffb7cf','#ffc9ae','#d9c2ff'][i%3]);
+  }
+  c.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+cv.onclick=()=>show(k+1);
+cv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(k+1)}};
+document.fonts.load('700 40px Quicksand').catch(()=>{}).then(()=>{resize();addEventListener('resize',resize);requestAnimationFrame(draw)});
+</script>
+</body>
+</html>
